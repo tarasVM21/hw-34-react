@@ -1,0 +1,29 @@
+name: Deploy Phonebook
+on:
+  push:
+    branches: [main]
+    paths-ignore: [".github/workflows/deploy.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint:js
+      - run: npm test -- --watchAll=false --runInBand
+      - run: grep -q "https://.*mockapi.io.*/contacts" src/api.js
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build
+      - uses: actions/deploy-pages@v4
